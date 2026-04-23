@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent OS Dashboard</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Supabase JS SDK CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { 'inter': ['Inter', 'sans-serif'] },
+          colors: {
+            'bg-primary': '#0A0F1E',
+            'bg-card': '#0F172A',
+            'accent-purple': '#7C3AED',
+            'accent-pink': '#EC4899',
+            'accent-cyan': '#06B6D4',
+            'accent-amber': '#F59E0B',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #0A0F1E; }
+
+    /* Glassmorphism Card */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.5), rgba(236, 72, 153, 0.3), rgba(6, 182, 212, 0.2));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Glow effect */
+    .glow-purple { box-shadow: 0 0 30px rgba(124, 58, 237, 0.3); }
+    .glow-pink { box-shadow: 0 0 30px rgba(236, 72, 153, 0.3); }
+    .glow-cyan { box-shadow: 0 0 30px rgba(6, 182, 212, 0.3); }
+    .glow-amber { box-shadow: 0 0 30px rgba(245, 158, 11, 0.3); }
+    .glow-green { box-shadow: 0 0 30px rgba(34, 197, 94, 0.3); }
+    .glow-orange { box-shadow: 0 0 30px rgba(249, 115, 22, 0.3); }
+    .glow-red { box-shadow: 0 0 30px rgba(239, 68, 68, 0.3); }
+
+    /* Nav pill */
+    .nav-pill {
+      background: linear-gradient(135deg, #7C3AED, #EC4899);
+      color: white;
+      border-radius: 9999px;
+      padding: 6px 20px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+    .nav-item {
+      color: #64748B;
+      padding: 6px 20px;
+      font-weight: 500;
+      font-size: 14px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .nav-item:hover { color: #94A3B8; }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      opacity: 0;
+      animation: fadeInUp 0.5s ease forwards;
+    }
+    .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease; }
+    .tab-content.active { display: block; opacity: 1; }
+
+    /* Loading spinner */
+    .spinner {
+      border: 2px solid rgba(124, 58, 237, 0.2);
+      border-top-color: #7C3AED;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Chart container fix */
+    .chart-container { position: relative; height: 200px; width: 100%; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0F1E; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Activity feed cards */
+    .activity-card { border-left: 3px solid transparent; }
+    .activity-card + .activity-card { margin-top: 8px; }
+
+    /* Kanban drag states */
+    .kanban-cards.drag-over { border-color: rgba(124, 58, 237, 0.5) !important; background: rgba(124, 58, 237, 0.05); }
+    .kanban-card { cursor: grab; }
+    .kanban-card:active { cursor: grabbing; }
+    .kanban-card.dragging { opacity: 0.4; transform: rotate(2deg); }
+  </style>
+</head>
+
+<body class="min-h-screen text-white">
+
+  <!-- Top Navigation -->
+  <nav class="sticky top-0 z-50 bg-[#0A0F1E]/90 backdrop-blur-xl border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-6 py-4">
+      <div class="flex items-center justify-between">
+        <!-- Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#EC4899] flex items-center justify-center font-bold text-sm">A</div>
+          <div>
+            <div class="font-bold text-sm text-white">Agent OS</div>
+            <div class="text-[10px] text-slate-500 -mt-0.5">Powered by TopGame</div>
+          </div>
+        </div>
+
+        <!-- Nav Tabs -->
+        <div class="flex items-center gap-1 bg-[#0F172A] rounded-full p-1">
+          <button class="nav-pill" data-tab="dashboard">Dashboard</button>
+          <button class="nav-item" data-tab="content">Content</button>
+          <button class="nav-item" data-tab="agents">Agents</button>
+          <button class="nav-item" data-tab="tasks">Tasks</button>
+          <button class="nav-item" data-tab="settings">Settings</button>
+        </div>
+
+        <!-- Status -->
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+          <span class="text-xs text-slate-400">System Online</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" class="tab-content active">
+
+      <!-- Page Title -->
+      <div class="mb-8 animate-card" style="animation-delay: 0.05s">
+        <h1 class="text-2xl font-bold text-white">Dashboard Overview</h1>
+        <p class="text-slate-400 text-sm mt-1">Welcome back — here's what's happening with your agents.</p>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+
+        <!-- Stat Card 1 -->
+        <div class="glass-card p-5 animate-card glow-purple" style="animation-delay: 0.1s; border-color: rgba(124, 58, 237, 0.5);">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">Total Tasks</p>
+              <p class="text-3xl font-bold text-white" id="stat-tasks">—</p>
+              <p class="text-green-400 text-xs mt-1">↑ Active</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center text-xl">📋</div>
+          </div>
+        </div>
+
+        <!-- Stat Card 2 -->
+        <div class="glass-card p-5 animate-card glow-pink" style="animation-delay: 0.15s; border-color: rgba(236, 72, 153, 0.5);">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">Agents</p>
+              <p class="text-3xl font-bold text-white">7</p>
+              <p class="text-cyan-400 text-xs mt-1">Online</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-pink-500/20 flex items-center justify-center text-xl">🤖</div>
+          </div>
+        </div>
+
+        <!-- Stat Card 3 -->
+        <div class="glass-card p-5 animate-card glow-cyan" style="animation-delay: 0.2s; border-color: rgba(6, 182, 212, 0.5);">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">Tasks Today</p>
+              <p class="text-3xl font-bold text-white" id="stat-today">—</p>
+              <p class="text-amber-400 text-xs mt-1">This week</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center text-xl">📝</div>
+          </div>
+        </div>
+
+        <!-- Stat Card 4 -->
+        <div class="glass-card p-5 animate-card glow-green" style="animation-delay: 0.25s; border-color: rgba(34, 197, 94, 0.5);">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-slate-400 text-xs font-medium uppercase tracking-wider mb-1">Success Rate</p>
+              <p class="text-3xl font-bold text-white" id="stat-success">—</p>
+              <p class="text-green-400 text-xs mt-1">All time</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center text-xl">⚡</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="glass-card p-6 animate-card" style="animation-delay: 0.3s">
+          <h3 class="font-semibold text-white mb-4">Tasks Overview</h3>
+          <div class="chart-container"><canvas id="chart-tasks"></canvas></div>
+        </div>
+        <div class="glass-card p-6 animate-card" style="animation-delay: 0.35s">
+          <h3 class="font-semibold text-white mb-4">Agent Activity</h3>
+          <div class="chart-container"><canvas id="chart-agents"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="glass-card p-6 animate-card" style="animation-delay: 0.4s">
+        <h3 class="font-semibold text-white mb-4">Recent Activity</h3>
+        <div id="recent-activity" class="space-y-3 text-sm">
+          <p class="text-slate-500 italic">Loading activity...</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Content Tab -->
+    <div id="tab-content" class="tab-content">
+      <div class="mb-8 animate-card">
+        <h1 class="text-2xl font-bold text-white">Content Manager</h1>
+        <p class="text-slate-400 text-sm mt-1">Manage and schedule your content across channels.</p>
+      </div>
+      <div class="glass-card p-12 text-center animate-card">
+        <div class="text-4xl mb-4">📝</div>
+        <h3 class="text-lg font-semibold text-white mb-2">Content Panel</h3>
+        <p class="text-slate-400 text-sm">Content management features coming soon.</p>
+      </div>
+    </div>
+
+    <!-- Agents Tab -->
+    <div id="tab-agents" class="tab-content">
+      <div class="mb-8 animate-card">
+        <h1 class="text-2xl font-bold text-white">Agent Management</h1>
+        <p class="text-slate-400 text-sm mt-1">Real-time agent status from Supabase.</p>
+      </div>
+
+      <!-- Agent Cards Grid -->
+      <!-- Agent Cards Grid -->
+      <div id="agent-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
+        <p class="text-slate-500 col-span-full text-center py-12 italic">Loading agent data...</p>
+      </div>
+
+      <!-- Two Column Layout: Activity Feed + Right Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+
+        <!-- Left: Recent Activity Feed (wider) -->
+        <div class="lg:col-span-2 glass-card p-6 flex flex-col" style="height: 620px;">
+          <h3 class="font-semibold text-white mb-4">Recent Activity Feed</h3>
+          <div id="agents-activity-feed" class="flex-1 overflow-y-auto" style="padding-right: 4px; box-sizing: border-box;">
+            <p class="text-slate-500 italic py-6 text-center">Loading activity...</p>
+          </div>
+        </div>
+
+        <!-- Right: Task Stats + Model Usage (stacked) -->
+        <div class="space-y-6 flex flex-col" style="height: 620px;">
+
+          <!-- Task Statistics -->
+          <div class="glass-card p-6 flex-shrink-0">
+            <h3 class="font-semibold text-white mb-4">Task Statistics</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                  <span class="text-slate-400 text-sm">Tasks Today</span>
+                </div>
+                <span class="text-white font-bold" id="agents-stat-today">—</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                  <span class="text-slate-400 text-sm">Tasks This Week</span>
+                </div>
+                <span class="text-white font-bold" id="agents-stat-week">—</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-white/5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                  <span class="text-slate-400 text-sm">Most Active Agent</span>
+                </div>
+                <span class="text-white font-bold" id="agents-stat-active">—</span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span class="text-slate-400 text-sm">Success Rate</span>
+                </div>
+                <span class="text-white font-bold" id="agents-stat-rate">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model Usage Tracker -->
+          <div class="glass-card p-6 flex-1 overflow-hidden">
+            <h3 class="font-semibold text-white mb-4">Model Usage Today</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-slate-500 text-xs uppercase tracking-wider border-b border-white/10">
+                    <th class="text-left py-2 px-3 font-medium">Agent</th>
+                    <th class="text-left py-2 px-3 font-medium hidden sm:table-cell">Model</th>
+                    <th class="text-right py-2 px-3 font-medium">Tasks</th>
+                  </tr>
+                </thead>
+                <tbody id="model-usage-table" class="text-xs">
+                  <tr><td colspan="3" class="py-6 text-center text-slate-500 italic">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Tasks Tab -->
+    <div id="tab-tasks" class="tab-content">
+      <div class="mb-6">
+        <h1 class="text-2xl font-bold text-white">Task Board</h1>
+        <p class="text-slate-400 text-sm mt-1">Drag and drop to update status.</p>
+      </div>
+
+      <!-- Productivity Overview Bar -->
+      <div class="glass-card p-4 mb-6">
+        <div class="flex items-center gap-6">
+          <!-- Donut Chart -->
+          <div style="width:80px;height:80px;flex-shrink:0;">
+            <canvas id="chart-productivity" width="80" height="80"></canvas>
+          </div>
+          <!-- Stats -->
+          <div class="flex items-center gap-4 flex-1">
+            <div class="text-center px-3">
+              <div class="text-2xl font-bold text-blue-400" id="tasks-todo-count">0</div>
+              <div class="text-xs text-slate-400">To Do</div>
+              <div class="text-xs text-slate-500" id="tasks-todo-pct">0%</div>
+            </div>
+            <div class="text-center px-3">
+              <div class="text-2xl font-bold text-amber-400" id="tasks-doing-count">0</div>
+              <div class="text-xs text-slate-400">Doing</div>
+              <div class="text-xs text-slate-500" id="tasks-doing-pct">0%</div>
+            </div>
+            <div class="text-center px-3">
+              <div class="text-2xl font-bold text-emerald-400" id="tasks-done-count">0</div>
+              <div class="text-xs text-slate-400">Done</div>
+              <div class="text-xs text-slate-500" id="tasks-done-pct">0%</div>
+            </div>
+          </div>
+          <!-- Motivational Message -->
+          <div id="motivation-badge" class="flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold text-white" style="background: linear-gradient(135deg, #7C3AED, #EC4899); box-shadow: 0 0 20px rgba(124,58,237,0.3);">
+            Just getting started — let's go! 🚀
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="flex items-center gap-3 mb-6">
+        <select id="filter-category" class="bg-[#0F172A] border border-white/10 text-slate-300 text-sm rounded-lg px-3 py-2 focus:border-purple-500 outline-none">
+          <option value="">All Categories</option>
+          <option value="Work">Work</option>
+          <option value="Marketing">Marketing</option>
+          <option value="Development">Development</option>
+          <option value="Personal">Personal</option>
+        </select>
+        <select id="filter-priority" class="bg-[#0F172A] border border-white/10 text-slate-300 text-sm rounded-lg px-3 py-2 focus:border-purple-500 outline-none">
+          <option value="">All Priorities</option>
+          <option value="Urgent">Urgent</option>
+          <option value="Normal">Normal</option>
+          <option value="Someday">Someday</option>
+        </select>
+        <button onclick="loadKanban()" class="bg-purple-500/20 border border-purple-500/30 text-purple-400 text-sm rounded-lg px-4 py-2 hover:bg-purple-500/30 transition-colors">Filter</button>
+      </div>
+
+      <!-- Kanban Board -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <!-- To Do Column -->
+        <div class="kanban-column" data-status="todo">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+              <h3 class="font-semibold text-white">To Do</h3>
+              <span class="bg-blue-500/20 text-blue-400 text-xs px-2 py-0.5 rounded-full" id="col-todo-count">0</span>
+            </div>
+          </div>
+          <div class="kanban-cards space-y-3 min-h-[200px] p-2 rounded-xl border-2 border-dashed border-transparent transition-colors" data-status="todo">
+            <!-- Cards injected by JS -->
+          </div>
+          <button onclick="showAddForm('todo')" class="mt-3 w-full text-left text-slate-500 hover:text-slate-300 text-sm py-2 px-3 rounded-lg hover:bg-white/5 transition-colors">＋ Add Task</button>
+          <!-- Inline Add Form -->
+          <div id="add-form-todo" class="hidden mt-2 p-4 glass-card">
+            <input type="text" id="add-title-todo" placeholder="Task title..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm mb-2 outline-none focus:border-purple-500">
+            <div class="flex gap-2 mb-2">
+              <select id="add-cat-todo" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Work">Work</option><option value="Marketing">Marketing</option>
+                <option value="Development">Development</option><option value="Personal">Personal</option>
+              </select>
+              <select id="add-prio-todo" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Normal">Normal</option><option value="Urgent">Urgent</option>
+                <option value="Someday">Someday</option>
+              </select>
+            </div>
+            <div class="flex gap-2 mb-2">
+              <select id="add-track-todo" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="On Track">On Track</option><option value="At Risk">At Risk</option>
+                <option value="Off Track">Off Track</option>
+              </select>
+              <input type="date" id="add-due-todo" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+            </div>
+            <div class="flex gap-2">
+              <button onclick="addTask('todo')" class="flex-1 bg-purple-500/30 border border-purple-500/40 text-purple-400 rounded-lg py-1.5 text-xs font-semibold hover:bg-purple-500/40 transition-colors">Save</button>
+              <button onclick="hideAddForm('todo')" class="px-4 bg-white/5 border border-white/10 text-slate-400 rounded-lg py-1.5 text-xs hover:bg-white/10 transition-colors">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Doing Column -->
+        <div class="kanban-column" data-status="in_progress">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <h3 class="font-semibold text-white">Doing</h3>
+              <span class="bg-amber-500/20 text-amber-400 text-xs px-2 py-0.5 rounded-full" id="col-in_progress-count">0</span>
+            </div>
+          </div>
+          <div class="kanban-cards space-y-3 min-h-[200px] p-2 rounded-xl border-2 border-dashed border-transparent transition-colors" data-status="in_progress">
+          </div>
+          <button onclick="showAddForm('in_progress')" class="mt-3 w-full text-left text-slate-500 hover:text-slate-300 text-sm py-2 px-3 rounded-lg hover:bg-white/5 transition-colors">＋ Add Task</button>
+          <div id="add-form-in_progress" class="hidden mt-2 p-4 glass-card">
+            <input type="text" id="add-title-in_progress" placeholder="Task title..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm mb-2 outline-none focus:border-purple-500">
+            <div class="flex gap-2 mb-2">
+              <select id="add-cat-in_progress" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Work">Work</option><option value="Marketing">Marketing</option>
+                <option value="Development">Development</option><option value="Personal">Personal</option>
+              </select>
+              <select id="add-prio-in_progress" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Normal">Normal</option><option value="Urgent">Urgent</option>
+                <option value="Someday">Someday</option>
+              </select>
+            </div>
+            <div class="flex gap-2 mb-2">
+              <select id="add-track-in_progress" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="On Track">On Track</option><option value="At Risk">At Risk</option>
+                <option value="Off Track">Off Track</option>
+              </select>
+              <input type="date" id="add-due-in_progress" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+            </div>
+            <div class="flex gap-2">
+              <button onclick="addTask('in_progress')" class="flex-1 bg-purple-500/30 border border-purple-500/40 text-purple-400 rounded-lg py-1.5 text-xs font-semibold hover:bg-purple-500/40 transition-colors">Save</button>
+              <button onclick="hideAddForm('in_progress')" class="px-4 bg-white/5 border border-white/10 text-slate-400 rounded-lg py-1.5 text-xs hover:bg-white/10 transition-colors">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="kanban-column" data-status="done">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              <h3 class="font-semibold text-white">Done</h3>
+              <span class="bg-emerald-500/20 text-emerald-400 text-xs px-2 py-0.5 rounded-full" id="col-done-count">0</span>
+            </div>
+          </div>
+          <div class="kanban-cards space-y-3 min-h-[200px] p-2 rounded-xl border-2 border-dashed border-transparent transition-colors" data-status="done">
+          </div>
+          <button onclick="showAddForm('done')" class="mt-3 w-full text-left text-slate-500 hover:text-slate-300 text-sm py-2 px-3 rounded-lg hover:bg-white/5 transition-colors">＋ Add Task</button>
+          <div id="add-form-done" class="hidden mt-2 p-4 glass-card">
+            <input type="text" id="add-title-done" placeholder="Task title..." class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm mb-2 outline-none focus:border-purple-500">
+            <div class="flex gap-2 mb-2">
+              <select id="add-cat-done" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Work">Work</option><option value="Marketing">Marketing</option>
+                <option value="Development">Development</option><option value="Personal">Personal</option>
+              </select>
+              <select id="add-prio-done" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="Normal">Normal</option><option value="Urgent">Urgent</option>
+                <option value="Someday">Someday</option>
+              </select>
+            </div>
+            <div class="flex gap-2 mb-2">
+              <select id="add-track-done" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+                <option value="On Track">On Track</option><option value="At Risk">At Risk</option>
+                <option value="Off Track">Off Track</option>
+              </select>
+              <input type="date" id="add-due-done" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-white text-xs outline-none">
+            </div>
+            <div class="flex gap-2">
+              <button onclick="addTask('done')" class="flex-1 bg-purple-500/30 border border-purple-500/40 text-purple-400 rounded-lg py-1.5 text-xs font-semibold hover:bg-purple-500/40 transition-colors">Save</button>
+              <button onclick="hideAddForm('done')" class="px-4 bg-white/5 border border-white/10 text-slate-400 rounded-lg py-1.5 text-xs hover:bg-white/10 transition-colors">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/60 z-[999] hidden items-center justify-center p-4" onclick="closeEditModal()">
+      <div class="glass-card p-6 w-full max-w-md" onclick="event.stopPropagation()" style="border-color: rgba(124,58,237,0.5);">
+        <h2 class="text-lg font-bold text-white mb-4">Edit Task</h2>
+        <input type="hidden" id="edit-id">
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-slate-400 mb-1 block">Title</label>
+            <input type="text" id="edit-title" class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-purple-500">
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <label class="text-xs text-slate-400 mb-1 block">Category</label>
+              <select id="edit-category" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
+                <option value="Work">Work</option><option value="Marketing">Marketing</option>
+                <option value="Development">Development</option><option value="Personal">Personal</option>
+              </select>
+            </div>
+            <div class="flex-1">
+              <label class="text-xs text-slate-400 mb-1 block">Priority</label>
+              <select id="edit-priority" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
+                <option value="Normal">Normal</option><option value="Urgent">Urgent</option>
+                <option value="Someday">Someday</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <label class="text-xs text-slate-400 mb-1 block">Track Status</label>
+              <select id="edit-track_status" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
+                <option value="On Track">On Track</option><option value="At Risk">At Risk</option>
+                <option value="Off Track">Off Track</option>
+              </select>
+            </div>
+            <div class="flex-1">
+              <label class="text-xs text-slate-400 mb-1 block">Due Date</label>
+              <input type="date" id="edit-due_date" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-5">
+          <button onclick="saveEdit()" class="flex-1 bg-purple-500/30 border border-purple-500/40 text-purple-400 rounded-lg py-2 text-sm font-semibold hover:bg-purple-500/40 transition-colors">Save Changes</button>
+          <button onclick="closeEditModal()" class="px-6 bg-white/5 border border-white/10 text-slate-400 rounded-lg py-2 text-sm hover:bg-white/10 transition-colors">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="tab-settings" class="tab-content">
+      <div class="mb-8 animate-card">
+        <h1 class="text-2xl font-bold text-white">Settings</h1>
+        <p class="text-slate-400 text-sm mt-1">Configure your Agent OS preferences.</p>
+      </div>
+      <div class="glass-card p-12 text-center animate-card">
+        <div class="text-4xl mb-4">⚙️</div>
+        <h3 class="text-lg font-semibold text-white mb-2">Settings Panel</h3>
+        <p class="text-slate-400 text-sm">Settings configuration coming soon.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ─── Supabase Client ────────────────────────────────────────────────────
+    const SUPABASE_URL = 'https://pegajhvjrldsdzfyppcv.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlZ2FqaHZqcmxkc2R6ZnlwcGN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyMjQ1NjUsImV4cCI6MjA5MDgwMDU2NX0.QKo9tTznbgqbCAPAow6DxZXBa_T69PM-yq4PUoD0hhM';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ─── Agent Config ────────────────────────────────────────────────────────
+    const AGENTS = [
+      { name: 'Developer', emoji: '💻', role: 'Developer', color: '#7C3AED', borderColor: 'rgba(124, 58, 237, 0.5)', glowClass: 'glow-purple' },
+      { name: 'Designer', emoji: '🎨', role: 'Designer', color: '#EC4899', borderColor: 'rgba(236, 72, 153, 0.5)', glowClass: 'glow-pink' },
+      { name: 'Writer', emoji: '✍️', role: 'Writer', color: '#06B6D4', borderColor: 'rgba(6, 182, 212, 0.5)', glowClass: 'glow-cyan' },
+      { name: 'Editor', emoji: '📝', role: 'Editor', color: '#F59E0B', borderColor: 'rgba(245, 158, 11, 0.5)', glowClass: 'glow-amber' },
+      { name: 'SEO', emoji: '🔍', role: 'SEO', color: '#22C55E', borderColor: 'rgba(34, 197, 94, 0.5)', glowClass: 'glow-green' },
+      { name: 'Social', emoji: '📱', role: 'Social', color: '#F97316', borderColor: 'rgba(249, 115, 22, 0.5)', glowClass: 'glow-orange' },
+      { name: 'Planner', emoji: '🗺️', role: 'Planner', color: '#EF4444', borderColor: 'rgba(239, 68, 68, 0.5)', glowClass: 'glow-red' },
+    ];
+
+    // ─── Charts ────────────────────────────────────────────────────────────
+    let chartTasks = null;
+    let chartAgents = null;
+
+    function initCharts() {
+      const ctxTasks = document.getElementById('chart-tasks');
+      const ctxAgents = document.getElementById('chart-agents');
+      if (!ctxTasks || !ctxAgents) return;
+
+      if (chartTasks) { chartTasks.destroy(); chartTasks = null; }
+      if (chartAgents) { chartAgents.destroy(); chartAgents = null; }
+
+      chartTasks = new Chart(ctxTasks.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Tasks',
+            data: [12, 19, 8, 15, 22, 30, 18],
+            backgroundColor: 'rgba(124, 58, 237, 0.8)',
+            borderColor: '#7C3AED',
+            borderWidth: 1,
+            borderRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 10 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748B', maxTicksLimit: 5, font: { size: 10 } }, beginAtZero: true }
+          }
+        }
+      });
+
+      chartAgents = new Chart(ctxAgents.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: AGENTS.map(a => a.name),
+          datasets: [{
+            data: [1, 1, 1, 1, 1, 1, 1],
+            backgroundColor: AGENTS.map(a => a.color),
+            borderWidth: 2,
+            borderColor: '#0F172A',
+            cutout: '65%',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#94A3B8', padding: 8, font: { size: 10 }, usePointStyle: true, pointStyle: 'circle' }
+            }
+          }
+        }
+      });
+    }
+
+    // ─── Dashboard Data ────────────────────────────────────────────────────
+    async function loadDashboardData() {
+      try {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const weekAgo = new Date(today);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+
+        // Parallel queries for speed
+        const [totalResult, todayResult, weekResult, recentResult] = await Promise.all([
+          supabase.from('agent_logs').select('*', { count: 'exact', head: true }),
+          supabase.from('agent_logs').select('status', { count: 'exact', head: true }).gte('created_at', today.toISOString()),
+          supabase.from('agent_logs').select('created_at, status').gte('created_at', weekAgo.toISOString()),
+          supabase.from('agent_logs').select('agent_name, task_description, status, created_at').order('created_at', { ascending: false }).limit(5)
+        ]);
+
+        const totalCount = totalResult.count;
+        const todayCount = todayResult.count;
+        const weekData = weekResult.data || [];
+        const recentLogs = recentResult.data || [];
+
+        const successCount = weekData.filter(l => l.status === 'completed').length;
+        const successRate = weekData.length > 0 ? Math.round((successCount / weekData.length) * 100) : 0;
+
+        document.getElementById('stat-tasks').textContent = totalCount ?? '—';
+        document.getElementById('stat-today').textContent = todayCount ?? '—';
+        document.getElementById('stat-success').textContent = successRate > 0 ? successRate + '%' : '—';
+
+        // Update weekly chart
+        if (weekData && chartTasks) {
+          const now = new Date();
+          const dayOfWeek = (now.getDay() + 6) % 7;
+          const weeklyData = Array(7).fill(0);
+          weekData.forEach(log => {
+            const d = new Date(log.created_at);
+            const diff = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+            const idx = (dayOfWeek - diff + 7) % 7;
+            if (idx >= 0 && idx < 7) weeklyData[idx]++;
+          });
+          chartTasks.data.datasets[0].data = weeklyData;
+          chartTasks.update('none');
+        }
+
+        // Recent activity
+
+        const activityEl = document.getElementById('recent-activity');
+        if (activityEl) {
+          if (recentLogs && recentLogs.length > 0) {
+            activityEl.innerHTML = recentLogs.map(log => {
+              const time = new Date(log.created_at).toLocaleString('en-US', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+              });
+              const statusColor = log.status === 'completed' ? 'text-green-400' : 'text-red-400';
+              return `
+                <div class="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+                  <div>
+                    <span class="text-white font-medium">${log.agent_name}</span>
+                    <span class="text-slate-400 text-sm ml-2">${(log.task_description || '').substring(0, 40)}...</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="${statusColor} text-xs uppercase font-semibold">${log.status}</span>
+                    <p class="text-slate-500 text-xs">${time}</p>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            activityEl.innerHTML = '<p class="text-slate-500 italic">No activity yet.</p>';
+          }
+        }
+      } catch (err) {
+        console.warn('Dashboard data error:', err);
+      }
+    }
+
+    // ─── Agents Tab Data ────────────────────────────────────────────────────
+    async function loadAgentsData() {
+      try {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const weekAgo = new Date(today);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+
+        // Fetch all logs for this week
+        const { data: weekLogs } = await supabase
+          .from('agent_logs')
+          .select('*')
+          .gte('created_at', weekAgo.toISOString())
+          .order('created_at', { ascending: false });
+
+        const allLogs = weekLogs || [];
+
+        // Per-agent stats
+        const agentStats = {};
+        AGENTS.forEach(agent => {
+          const agentLogs = allLogs.filter(l => l.agent_name === agent.name);
+          const todayLogs = agentLogs.filter(l => new Date(l.created_at) >= today);
+          const latest = agentLogs[0];
+          agentStats[agent.name] = {
+            todayCount: todayLogs.length,
+            lastTask: latest?.task_description || null,
+            lastActive: latest?.created_at || null,
+            lastModel: latest?.model_used || null,
+          };
+        });
+
+        // Render agent cards
+        const cardsEl = document.getElementById('agent-cards');
+        if (cardsEl) {
+          cardsEl.innerHTML = AGENTS.map(agent => {
+            const stats = agentStats[agent.name];
+            const lastActive = stats.lastActive
+              ? new Date(stats.lastActive).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+              : 'N/A';
+            const lastTask = stats.lastTask || 'No data yet';
+            const model = stats.lastModel || 'N/A';
+
+            return `
+              <div class="glass-card p-5" style="border-color: ${agent.borderColor};">
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background: ${agent.color}22; border: 1px solid ${agent.color}44;">
+                    ${agent.emoji}
+                  </div>
+                  <div>
+                    <div class="font-bold text-white">${agent.name}</div>
+                    <div class="text-xs text-slate-400">${agent.role}</div>
+                  </div>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Status</span>
+                    <span class="text-green-400 font-semibold">● Connected</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Model</span>
+                    <span class="text-white truncate max-w-[120px]" title="${model}">${model}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Tasks today</span>
+                    <span class="text-white font-semibold">${stats.todayCount}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-400">Last active</span>
+                    <span class="text-slate-300">${lastActive}</span>
+                  </div>
+                  <div class="pt-2 border-t border-white/5">
+                    <div class="text-slate-400 mb-1">Last task</div>
+                    <div class="text-slate-200 text-xs leading-relaxed">${lastTask.length > 60 ? lastTask.substring(0, 60) + '...' : lastTask}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Stats
+        const todayLogs = allLogs.filter(l => new Date(l.created_at) >= today);
+        const todayCount = todayLogs.length;
+        const weekCount = allLogs.length;
+        const successCount = allLogs.filter(l => l.status === 'completed').length;
+        const successRate = weekCount > 0 ? Math.round((successCount / weekCount) * 100) : 0;
+
+        // Most active agent
+        const agentCounts = {};
+        todayLogs.forEach(l => { agentCounts[l.agent_name] = (agentCounts[l.agent_name] || 0) + 1; });
+        const mostActive = Object.entries(agentCounts).sort((a, b) => b[1] - a[1])[0];
+
+        document.getElementById('agents-stat-today').textContent = todayCount;
+        document.getElementById('agents-stat-week').textContent = weekCount;
+        document.getElementById('agents-stat-active').textContent = mostActive ? mostActive[0] : '—';
+        document.getElementById('agents-stat-rate').textContent = successRate > 0 ? successRate + '%' : '—';
+
+        // Model usage table
+        const modelTable = document.getElementById('model-usage-table');
+        if (modelTable) {
+          const modelData = {};
+          todayLogs.forEach(l => {
+            if (!modelData[l.agent_name]) {
+              modelData[l.agent_name] = { model: l.model_used || 'N/A', count: 0 };
+            }
+            modelData[l.agent_name].count++;
+          });
+
+          modelTable.innerHTML = AGENTS.map(agent => {
+            const data = modelData[agent.name] || { model: 'N/A', count: 0 };
+            return `
+              <tr class="border-b border-white/5 hover:bg-white/5">
+                <td class="py-3 px-4">
+                  <span class="flex items-center gap-2">
+                    <span style="color: ${agent.color}">${agent.emoji}</span>
+                    <span class="text-white">${agent.name}</span>
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-slate-300">${data.model}</td>
+                <td class="py-3 px-4 text-right text-white font-semibold">${data.count}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Activity feed
+        const { data: recent50 } = await supabase
+          .from('agent_logs')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        const feedEl = document.getElementById('agents-activity-feed');
+        if (feedEl) {
+          if (recent50 && recent50.length > 0) {
+            feedEl.innerHTML = recent50.map(log => {
+              const agent = AGENTS.find(a => a.name === log.agent_name) || { emoji: '❓', color: '#64748B', name: log.agent_name };
+              const time = new Date(log.created_at).toLocaleString('en-US', {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+              });
+              const statusClass = log.status === 'completed'
+                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                : 'bg-red-500/20 text-red-400 border-red-500/30';
+              const desc = (log.task_description || 'No description').substring(0, 100);
+
+              return `
+                <div class="activity-card rounded-lg p-4 border border-white/5 hover:bg-white/5 transition-colors" style="border-left: 3px solid ${agent.color}; background: rgba(255,255,255,0.02);">
+                  <div class="flex items-start justify-between gap-3 mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold px-2 py-0.5 rounded" style="background: ${agent.color}22; color: ${agent.color}; border: 1px solid ${agent.color}44;">${agent.name}</span>
+                      <span class="text-slate-500 text-xs">${time}</span>
+                      <span class="text-xs px-2 py-0.5 rounded border ${statusClass} uppercase font-semibold">${log.status}</span>
+                    </div>
+                  </div>
+                  <div class="text-white text-sm leading-relaxed mb-1">${desc}</div>
+                  <div class="text-slate-500 text-xs">${log.model_used || 'N/A'}</div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            feedEl.innerHTML = '<p class="text-slate-500 italic py-6 text-center">No activity yet.</p>';
+          }
+        }
+
+        // Update dashboard chart with real data
+        if (chartAgents) {
+          const agentTotals = AGENTS.map(a => todayLogs.filter(l => l.agent_name === a.name).length);
+          chartAgents.data.datasets[0].data = agentTotals;
+          chartAgents.update('none');
+        }
+
+      } catch (err) {
+        console.warn('Agents data error:', err);
+        const cardsEl = document.getElementById('agent-cards');
+        if (cardsEl) cardsEl.innerHTML = '<p class="text-red-400 col-span-full text-center py-12">Error loading data. Check Supabase connection.</p>';
+      }
+    }
+
+    // ─── Init ──────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      loadDashboardData();
+    });
+
+    // ═══════════════════════════════════════════════════════════════
+    // ─── Kanban Board ───────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════
+    let kanbanChart = null;
+    let allTodos = [];
+
+    function getCategoryColor(cat) {
+      return { Work: '#7C3AED', Marketing: '#F59E0B', Development: '#10B981', Personal: '#06B6D4' }[cat] || '#64748B';
+    }
+    function getPriorityColor(p) {
+      return { Urgent: '#EF4444', Normal: '#3B82F6', Someday: '#6B7280' }[p] || '#6B7280';
+    }
+    function getTrackColor(t) {
+      return { 'On Track': '#10B981', 'At Risk': '#F59E0B', 'Off Track': '#EF4444' }[t] || '#6B7280';
+    }
+    function getMotivation(pct) {
+      if (pct <= 30) return 'Just getting started — let\'s go! 🚀';
+      if (pct <= 60) return 'Good progress — keep pushing! 💪';
+      if (pct <= 90) return 'Almost there — finish strong! 🔥';
+      return 'Outstanding — you crushed it! 🏆';
+    }
+
+    function formatDue(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    async function loadKanban() {
+      try {
+        const cat = document.getElementById('filter-category')?.value || '';
+        const pri = document.getElementById('filter-priority')?.value || '';
+        let query = supabase.from('todos').select('*').order('created_at', { ascending: false });
+        if (cat) query = query.eq('category', cat);
+        if (pri) query = query.eq('priority', pri);
+        const { data } = await query;
+        allTodos = data || [];
+        renderKanban(allTodos);
+        renderProductivityChart(allTodos);
+      } catch (err) {
+        console.warn('Kanban load error:', err);
+      }
+    }
+
+    function renderProductivityChart(todos) {
+      const todo = todos.filter(t => t.status === 'todo').length;
+      const doing = todos.filter(t => t.status === 'in_progress').length;
+      const done = todos.filter(t => t.status === 'done').length;
+      const total = todos.length || 1;
+
+      document.getElementById('tasks-todo-count').textContent = todo;
+      document.getElementById('tasks-todo-pct').textContent = Math.round(todo / total * 100) + '%';
+      document.getElementById('tasks-doing-count').textContent = doing;
+      document.getElementById('tasks-doing-pct').textContent = Math.round(doing / total * 100) + '%';
+      document.getElementById('tasks-done-count').textContent = done;
+      document.getElementById('tasks-done-pct').textContent = Math.round(done / total * 100) + '%';
+
+      const pct = Math.round(done / total * 100);
+      const badge = document.getElementById('motivation-badge');
+      if (badge) badge.textContent = getMotivation(pct);
+
+      const ctx = document.getElementById('chart-productivity');
+      if (!ctx) return;
+      if (kanbanChart) { kanbanChart.destroy(); kanbanChart = null; }
+      kanbanChart = new Chart(ctx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['To Do', 'Doing', 'Done'],
+          datasets: [{ data: [todo || 0.1, doing || 0.1, done || 0.1], backgroundColor: ['#3B82F6', '#F59E0B', '#10B981'], borderWidth: 0, cutout: '70%' }]
+        },
+        options: {
+          responsive: false, animation: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+      });
+    }
+
+    function makeCard(task) {
+      const catColor = getCategoryColor(task.category);
+      const priColor = getPriorityColor(task.priority);
+      const trkColor = getTrackColor(task.track_status);
+      const completed = task.completed ? 'line-through text-slate-500' : 'text-white';
+      const checked = task.completed
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>';
+      return `
+        <div class="kanban-card glass-card p-3 rounded-xl border border-white/5 hover:border-white/10 transition-colors" draggable="true" data-id="${task.id}" data-status="${task.status}">
+          <div class="flex items-start gap-2 mb-2">
+            <span class="flex-shrink-0 mt-0.5">${checked}</span>
+            <span class="text-sm font-semibold ${completed} flex-1 leading-snug">${task.title}</span>
+          </div>
+          <div class="flex flex-wrap gap-1 mb-2">
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:${catColor}22;color:${catColor};border:1px solid ${catColor}44">${task.category || ''}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:${priColor}22;color:${priColor};border:1px solid ${priColor}44">${task.priority || ''}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:${trkColor}22;color:${trkColor};border:1px solid ${trkColor}44">${task.track_status || ''}</span>
+          </div>
+          ${task.due_date ? `<div class="text-xs text-slate-500 mb-2">📅 ${formatDue(task.due_date)}</div>` : ''}
+          <div class="flex items-center justify-between">
+            <div></div>
+            <div class="relative">
+              <button onclick="showEditModal(${task.id})" class="text-slate-500 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10 transition-colors">✏️</button>
+              <button onclick="deleteTask(${task.id})" class="text-slate-500 hover:text-red-400 text-xs px-2 py-1 rounded hover:bg-red-500/10 transition-colors">🗑️</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKanban(todos) {
+      const cols = { todo: [], in_progress: [], done: [] };
+      todos.forEach(t => { if (cols[t.status]) cols[t.status].push(t); });
+      Object.keys(cols).forEach(status => {
+        const el = document.querySelector(`.kanban-cards[data-status="${status}"]`);
+        if (el) el.innerHTML = cols[status].map(makeCard).join('');
+        const cnt = document.getElementById(`col-${status}-count`);
+        if (cnt) cnt.textContent = cols[status].length;
+      });
+      setupDragDrop();
+    }
+
+    function setupDragDrop() {
+      document.querySelectorAll('.kanban-card').forEach(card => {
+        card.addEventListener('dragstart', e => {
+          card.classList.add('dragging');
+          e.dataTransfer.setData('taskId', card.dataset.id);
+          e.dataTransfer.setData('fromStatus', card.dataset.status);
+        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+      });
+      document.querySelectorAll('.kanban-cards').forEach(col => {
+        col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drag-over'); });
+        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+        col.addEventListener('drop', async e => {
+          e.preventDefault();
+          col.classList.remove('drag-over');
+          const taskId = e.dataTransfer.getData('taskId');
+          const newStatus = col.dataset.status;
+          await supabase.from('todos').update({ status: newStatus }).eq('id', taskId);
+          loadKanban();
+        });
+      });
+    }
+
+    function showAddForm(status) {
+      document.querySelectorAll('.add-form').forEach(f => f.classList.add('hidden'));
+      const form = document.getElementById(`add-form-${status}`);
+      if (form) form.classList.remove('hidden');
+    }
+    function hideAddForm(status) {
+      const form = document.getElementById(`add-form-${status}`);
+      if (form) form.classList.add('hidden');
+    }
+
+    async function addTask(status) {
+      const title = document.getElementById(`add-title-${status}`)?.value.trim();
+      if (!title) return;
+      const category = document.getElementById(`add-cat-${status}`)?.value;
+      const priority = document.getElementById(`add-prio-${status}`)?.value;
+      const track_status = document.getElementById(`add-track-${status}`)?.value;
+      const due_date = document.getElementById(`add-due-${status}`)?.value;
+      await supabase.from('todos').insert([{ title, status, category, priority, track_status, due_date, completed: false }]);
+      hideAddForm(status);
+      document.getElementById(`add-title-${status}`).value = '';
+      loadKanban();
+    }
+
+    function showEditModal(id) {
+      const task = allTodos.find(t => t.id === id);
+      if (!task) return;
+      document.getElementById('edit-id').value = id;
+      document.getElementById('edit-title').value = task.title || '';
+      document.getElementById('edit-category').value = task.category || 'Work';
+      document.getElementById('edit-priority').value = task.priority || 'Normal';
+      document.getElementById('edit-track_status').value = task.track_status || 'On Track';
+      document.getElementById('edit-due_date').value = task.due_date || '';
+      const modal = document.getElementById('edit-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    async function saveEdit() {
+      const id = document.getElementById('edit-id').value;
+      if (!id) return;
+      const updates = {
+        title: document.getElementById('edit-title').value,
+        category: document.getElementById('edit-category').value,
+        priority: document.getElementById('edit-priority').value,
+        track_status: document.getElementById('edit-track_status').value,
+        due_date: document.getElementById('edit-due_date').value || null,
+      };
+      await supabase.from('todos').update(updates).eq('id', id);
+      closeEditModal();
+      loadKanban();
+    }
+
+    async function deleteTask(id) {
+      if (!confirm('Delete this task?')) return;
+      await supabase.from('todos').delete().eq('id', id);
+      loadKanban();
+    }
+
+    // Seed sample tasks
+    async function seedTasks() {
+      const { data: existing } = await supabase.from('todos').select('id').limit(1);
+      if (existing && existing.length > 0) return;
+      const seeds = [
+        { title: 'Analyze competitor content strategy', category: 'Work', priority: 'Urgent', track_status: 'At Risk', status: 'todo', due_date: '2026-04-10', completed: false },
+        { title: 'Write weekly newsletter draft', category: 'Marketing', priority: 'Normal', track_status: 'On Track', status: 'todo', due_date: '2026-04-08', completed: false },
+        { title: 'Set up API integration', category: 'Development', priority: 'Normal', track_status: 'On Track', status: 'in_progress', due_date: '2026-04-12', completed: false },
+        { title: 'Record product demo video', category: 'Marketing', priority: 'Urgent', track_status: 'At Risk', status: 'in_progress', due_date: '2026-04-09', completed: false },
+        { title: 'Update landing page copy', category: 'Work', priority: 'Someday', track_status: 'On Track', status: 'done', due_date: '2026-04-05', completed: true },
+        { title: 'Research new influencer partnerships', category: 'Marketing', priority: 'Normal', track_status: 'On Track', status: 'done', due_date: '2026-04-06', completed: true },
+      ];
+      await supabase.from('todos').insert(seeds);
+    }
+
+    // Navigation: load Kanban when Tasks tab is clicked
+    const navItems = document.querySelectorAll('[data-tab]');
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        const target = item.dataset.tab;
+        navItems.forEach(n => {
+          if (n.dataset.tab === target) { n.classList.remove('nav-item'); n.classList.add('nav-pill'); }
+          else { n.classList.remove('nav-pill'); n.classList.add('nav-item'); }
+        });
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        const targetTab = document.getElementById(`tab-${target}`);
+        if (targetTab) setTimeout(() => targetTab.classList.add('active'), 50);
+        if (target === 'tasks') { seedTasks().then(() => loadKanban()); }
+        if (target === 'agents') loadAgentsData();
+        if (target === 'dashboard') loadDashboardData();
+      });
+    });
+  </script>
+
+</body>
+</html>
