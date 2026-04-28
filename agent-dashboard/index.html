@@ -562,18 +562,9 @@
           </div>
           <div class="flex gap-3">
             <div class="flex-1">
-              <label class="text-xs text-slate-400 mb-1 block">Status</label>
-              <select id="edit-status" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
-                <option value="todo">To Do</option>
-                <option value="in_progress">Doing</option>
-                <option value="done">Done</option>
-              </select>
-            </div>
-            <div class="flex-1">
               <label class="text-xs text-slate-400 mb-1 block">Track Status</label>
               <select id="edit-track_status" class="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white text-sm outline-none">
-                <option value="On Track">On Track</option>
-                <option value="At Risk">At Risk</option>
+                <option value="On Track">On Track</option><option value="At Risk">At Risk</option>
                 <option value="Off Track">Off Track</option>
               </select>
             </div>
@@ -1043,8 +1034,8 @@
           <div class="flex items-center justify-between">
             <div></div>
             <div class="relative">
-              <button onclick="showEditModal('${task.id}')" class="text-slate-500 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10 transition-colors">✏️</button>
-              <button onclick="deleteTask('${task.id}')" class="text-slate-500 hover:text-red-400 text-xs px-2 py-1 rounded hover:bg-red-500/10 transition-colors">🗑️</button>
+              <button onclick="showEditModal(${task.id})" class="text-slate-500 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10 transition-colors">✏️</button>
+              <button onclick="deleteTask(${task.id})" class="text-slate-500 hover:text-red-400 text-xs px-2 py-1 rounded hover:bg-red-500/10 transition-colors">🗑️</button>
             </div>
           </div>
         </div>
@@ -1054,10 +1045,6 @@
     function renderKanban(todos) {
       const cols = { todo: [], in_progress: [], done: [] };
       todos.forEach(t => { if (cols[t.status]) cols[t.status].push(t); });
-      // Sort each column by created_at (ascending = oldest first = top)
-      Object.keys(cols).forEach(status => {
-        cols[status].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-      });
       Object.keys(cols).forEach(status => {
         const el = document.querySelector(`.kanban-cards[data-status="${status}"]`);
         if (el) el.innerHTML = cols[status].map(makeCard).join('');
@@ -1074,85 +1061,17 @@
           e.dataTransfer.setData('taskId', card.dataset.id);
           e.dataTransfer.setData('fromStatus', card.dataset.status);
         });
-        card.addEventListener('dragend', () => {
-          card.classList.remove('dragging');
-          document.querySelectorAll('.kanban-cards').forEach(c => c.classList.remove('drag-over'));
-          document.querySelectorAll('.drop-indicator').forEach(i => i.remove());
-        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
       });
       document.querySelectorAll('.kanban-cards').forEach(col => {
-        col.addEventListener('dragover', e => {
-          e.preventDefault();
-          col.classList.add('drag-over');
-          // Remove old indicators
-          document.querySelectorAll('.drop-indicator').forEach(i => i.remove());
-          // Find insertion point based on mouse Y
-          const cards = [...col.querySelectorAll('.kanban-card:not(.dragging)')];
-          const mouseY = e.clientY;
-          let insertBefore = null;
-          for (const card of cards) {
-            const rect = card.getBoundingClientRect();
-            const midY = rect.top + rect.height / 2;
-            if (mouseY < midY) { insertBefore = card; break; }
-          }
-          // Add indicator line
-          const indicator = document.createElement('div');
-          indicator.className = 'drop-indicator h-1 bg-purple-400 rounded-full mx-2 my-1';
-          if (insertBefore) {
-            insertBefore.parentNode.insertBefore(indicator, insertBefore);
-          } else {
-            col.appendChild(indicator);
-          }
-        });
-        col.addEventListener('dragleave', e => {
-          // Only remove if leaving the column
-          if (!col.contains(e.relatedTarget)) {
-            col.classList.remove('drag-over');
-            document.querySelectorAll('.drop-indicator').forEach(i => i.remove());
-          }
-        });
+        col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drag-over'); });
+        col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
         col.addEventListener('drop', async e => {
           e.preventDefault();
           col.classList.remove('drag-over');
-          document.querySelectorAll('.drop-indicator').forEach(i => i.remove());
           const taskId = e.dataTransfer.getData('taskId');
-          const fromStatus = e.dataTransfer.getData('fromStatus');
-          const toStatus = col.dataset.status;
-          const mouseY = e.clientY;
-          // Get cards in target column (exclude dragging card)
-          const cards = [...col.querySelectorAll(`.kanban-card:not(.dragging)`)];
-          // Find insertion index
-          let insertIdx = cards.length; // default: end
-          for (let i = 0; i < cards.length; i++) {
-            const rect = cards[i].getBoundingClientRect();
-            if (mouseY < rect.top + rect.height / 2) { insertIdx = i; break; }
-          }
-          // Get created_at of neighbors for new timestamp
-          let newCreatedAt;
-          const cardData = cards.map(c => {
-            const t = allTodos.find(t => t.id === c.dataset.id);
-            return t ? { id: c.dataset.id, created_at: t.created_at } : null;
-          }).filter(Boolean).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-          if (cardData.length === 0) {
-            // First card in column, use current time
-            newCreatedAt = new Date().toISOString();
-          } else if (insertIdx === 0) {
-            // Insert at top: before first card
-            const firstTs = new Date(cardData[0].created_at).getTime();
-            newCreatedAt = new Date(firstTs - 1000).toISOString();
-          } else if (insertIdx >= cardData.length) {
-            // Insert at end: after last card
-            const lastTs = new Date(cardData[cardData.length - 1].created_at).getTime();
-            newCreatedAt = new Date(lastTs + 1000).toISOString();
-          } else {
-            // Insert between two cards
-            const beforeTs = new Date(cardData[insertIdx - 1].created_at).getTime();
-            const afterTs = new Date(cardData[insertIdx].created_at).getTime();
-            newCreatedAt = new Date((beforeTs + afterTs) / 2).toISOString();
-          }
-          const updates = { created_at: newCreatedAt };
-          if (fromStatus !== toStatus) updates.status = toStatus;
-          await supabase.from('todos').update(updates).eq('id', taskId);
+          const newStatus = col.dataset.status;
+          await supabase.from('todos').update({ status: newStatus }).eq('id', taskId);
           loadKanban();
         });
       });
@@ -1190,7 +1109,6 @@
       document.getElementById('edit-priority').value = task.priority || 'Normal';
       document.getElementById('edit-track_status').value = task.track_status || 'On Track';
       document.getElementById('edit-due_date').value = task.due_date || '';
-      document.getElementById('edit-status').value = task.status || 'todo';
       const modal = document.getElementById('edit-modal');
       if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
     }
@@ -1209,7 +1127,6 @@
         priority: document.getElementById('edit-priority').value,
         track_status: document.getElementById('edit-track_status').value,
         due_date: document.getElementById('edit-due_date').value || null,
-        status: document.getElementById('edit-status').value,
       };
       await supabase.from('todos').update(updates).eq('id', id);
       closeEditModal();
