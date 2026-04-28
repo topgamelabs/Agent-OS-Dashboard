@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TopGame Thailand — Gaming Media Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'tg-red': '#FF1A1A',
+            'tg-dark-red': '#B30000',
+            'tg-deep-red': '#B30000',
+            'tg-black': '#000000',
+            'tg-surface': '#0A0A0A',
+            'tg-surface-md': '#1F1F1F',
+            'tg-surface-lg': '#2A2A2A',
+            'tg-silver': '#E8E8E8',
+            'tg-muted': '#CFCFCF',
+            'tg-dim': '#888888',
+            'tg-live': '#FF6B35',
+            'tg-news': '#4A90D9',
+            'tg-review': '#4DCC8A',
+            'tg-tech': '#A855F7',
+            'tg-tournament': '#FFD700',
+            'tg-glow': 'rgba(255,26,26,0.4)',
+          },
+          fontFamily: {
+            'prompt': ['Prompt', 'sans-serif'],
+            'kanit': ['Kanit', 'sans-serif'],
+            'inter': ['Inter', 'sans-serif'],
+            'bebas': ['Bebas Neue', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0A0A0A; color: #fff; font-family: 'Prompt', sans-serif; }
+    
+    .font-bebas, .tagline, .overline-label {
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.05em;
+    }
+    .font-headline-th, .section-title, .section-title-lg, .headline-th {
+      font-family: 'Kanit', sans-serif;
+      font-weight: 700;
+    }
+    .section-title {
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 1.5rem;
+      line-height: 1.1;
+    }
+    .overline-label {
+      font-size: 0.75rem;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0A0A; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FF1A1A; }
+    
+    /* Nav blur on scroll */
+    .nav-blur {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    
+    /* Category Tabs */
+    .cat-tab {
+      padding: 8px 16px;
+      color: #888;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .cat-tab:hover { color: #fff; }
+    .cat-tab.active {
+      color: #FF1A1A;
+      border-bottom-color: #FF1A1A;
+    }
+    
+    /* Hero Gradient */
+    .hero-overlay {
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.1) 100%);
+    }
+    
+    /* Line Clamp */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    /* Card Hover */
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    .card-hover:hover .card-img {
+      transform: scale(1.05);
+    }
+    .card-img {
+      transition: transform 0.5s ease;
+    }
+    
+    /* Button Colors */
+    .btn-cta {
+      background: #FF1A1A;
+      color: white;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .btn-cta:hover {
+      background: #B30000;
+    }
+    
+    /* Latest News Item */
+    .latest-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #2A2A2A;
+    }
+    .latest-item:last-child {
+      border-bottom: none;
+    }
+    .latest-item:hover .latest-title {
+      color: #FF1A1A;
+    }
+    .latest-title {
+      transition: color 0.2s ease;
+    }
+    
+    /* Minimal card - no borders, clean */
+    .minimal-card {
+      border-radius: 8px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== PAGE 1: HOMEPAGE ==================== -->
+  <div id="page-home" class="page-content active">
+
+    <!-- NAVBAR -->
+    <nav class="fixed top-0 left-0 right-0 z-40 bg-[#0A0A0A]/90 nav-blur border-b border-tg-surface-lg">
+      <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        <!-- Logo -->
+        <div class="flex items-center gap-4">
+          <!-- Brand Logo Icon: Cleaner minimal style -->
+          <div class="w-10 h-10 flex-shrink-0 flex items-center justify-center">
+            <svg class="w-full h-full" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Headset arc -->
+              <path d="M8 24C8 15.163 15.163 8 24 8s16 7.163 16 16" stroke="#FF1A1A" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Left ear cup -->
+              <rect x="4" y="22" width="8" height="14" rx="3" fill="#FF1A1A"/>
+              <!-- Right ear cup -->
+              <rect x="36" y="22" width="8" height="14" rx="3" fill="#FF1A1A"/>
+              <!-- Controller body -->
+              <rect x="14" y="26" width="20" height="14" rx="4" fill="#FF1A1A"/>
+              <!-- Flame accent -->
+              <path d="M24 14c0-3 2-5 4-7-1 2-1 4-1 6 0 2 1 3 2 4-2-1-4-1-5-1v-2z" fill="#FF1A1A"/>
+            </svg>
+          </div>
+          
+          <!-- Logo Text: TopGame Thailand -->
+          <div class="flex flex-col leading-none">
+            <div class="flex items-baseline gap-0">
+              <span class="font-bebas text-2xl tracking-wider text-white" style="font-style: italic;">TOP</span><span class="font-bebas text-2xl tracking-wider text-tg-red" style="font-style: italic;">GAME</span>
+            </div>
+            <!-- Thailand tagline -->
+            <div class="flex items-center gap-2 mt-0.5">
+              <div class="h-px w-4 bg-tg-red"></div>
+              <span class="font-inter text-[10px] text-tg-red tracking-[0.2em] uppercase font-medium">Thailand</span>
+              <div class="h-px w-4 bg-tg-red"></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Desktop Nav -->
+        <div class="hidden lg:flex items-center gap-1">
+          <a href="#" class="px-4 py-2 text-sm font-medium text-white hover:text-tg-red transition-colors rounded-lg hover:bg-tg-surface-md">หน้าแรก</a>
+          <a href="#" class="px-4 py-2 text-sm font-medium text-tg-muted hover:text-tg-red transition-colors rounded-lg hover:bg-tg-surface-md">ข่าวเกม</a>
+          <a href="#" class="px-4 py-2 text-sm font-medium text-tg-muted hover:text-tg-red transition-colors rounded-lg hover:bg-tg-surface-md">วิธีเล่น</a>
+          <a href="#" class="px-4 py-2 text-sm font-medium text-tg-muted hover:text-tg-red transition-colors rounded-lg hover:bg-tg-surface-md">รีวิว</a>
+          <a href="#" class="px-4 py-2 text-sm font-medium text-tg-muted hover:text-tg-red transition-colors rounded-lg hover:bg-tg-surface-md">IT Gadget</a>
+        </div>
+        
+        <!-- Search & Mobile Menu -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSearch()" class="p-2 text-tg-muted hover:text-tg-red transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </button>
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2 text-tg-muted">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+    
+    <!-- Mobile Nav Dropdown -->
+    <div id="mobile-nav" class="fixed top-16 left-0 right-0 z-30 bg-[#0A0A0A]/95 nav-blur border-b border-tg-surface-lg hidden">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-4">
+        <a href="#" class="text-white font-medium hover:text-tg-red transition-colors">หน้าแรก</a>
+        <a href="#" class="text-tg-muted font-medium hover:text-tg-red transition-colors">ข่าวเกม</a>
+        <a href="#" class="text-tg-muted font-medium hover:text-tg-red transition-colors">วิธีเล่น</a>
+        <a href="#" class="text-tg-muted font-medium hover:text-tg-red transition-colors">รีวิว</a>
+        <a href="#" class="text-tg-muted font-medium hover:text-tg-red transition-colors">IT Gadget</a>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT - GAMERANT STYLE LAYOUT -->
+    <main class="max-w-7xl mx-auto px-4 pt-24 pb-10">
+      
+      <!-- HERO + LATEST SECTION (Gamerant Layout) -->
+      <section class="flex flex-col lg:flex-row gap-6 mb-10 lg:items-center">
+        
+        <!-- ===== HERO (2/3 width) ===== -->
+        <article class="lg:w-[calc(66.67%-12px)] cursor-pointer" onclick="window.location='#'">
+          <div class="relative rounded-lg overflow-hidden minimal-card">
+            <!-- Image -->
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1493238792000-8113da705763?w=1200&h=750&fit=crop" 
+                   class="w-full h-full object-cover card-img" alt="Genshin Impact 5.0">
+            </div>
+            <!-- Overlay Content -->
+            <div class="absolute inset-0 hero-overlay"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-6">
+              <!-- Category Tag -->
+              <span class="inline-block bg-tg-red text-white text-xs font-bold px-3 py-1 rounded mb-3 uppercase tracking-wide">🔥 Live Review</span>
+              <!-- Headline -->
+              <h1 class="font-kanit text-2xl md:text-3xl lg:text-4xl font-bold text-white leading-tight mb-2">
+                Genshin Impact 5.0 อัปเดตใหญ่! ฟีเจอร์ใหม่ที่ห้ามพลาด
+              </h1>
+              <!-- Meta -->
+              <p class="text-tg-muted text-sm">โดย TopGame Thailand • 27 เมษายน 2569</p>
+            </div>
+          </div>
+        </article>
+        
+        <!-- ===== LATEST SIDEBAR (1/3 width) ===== -->
+        <aside class="lg:w-[calc(33.33%-12px)]">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="section-title text-white">ล่าสุด</h2>
+            <a href="#" class="text-tg-red text-sm font-medium hover:underline">ดูทั้งหมด →</a>
+          </div>
+          
+          <!-- Latest News List -->
+          <div class="bg-tg-surface-md rounded-lg p-4">
+            <!-- Item 1 -->
+            <div class="latest-item">
+              <div class="flex gap-3 cursor-pointer">
+                <div class="flex-1">
+                  <span class="text-tg-red text-xs font-bold uppercase">🔥 Tips</span>
+                  <h3 class="latest-title text-white font-medium mt-1 line-clamp-2">
+                    10 ทริคโกงมิตรภาพใน Stardust Valley ฉบับรวดเร็ว
+                  </h3>
+                </div>
+                <div class="w-20 h-14 flex-shrink-0 rounded overflow-hidden">
+                  <img src="https://images.unsplash.com/photo-1493238792000-8113da705763?w=200&h=140&fit=crop" class="w-full h-full object-cover" alt="">
+                </div>
+              </div>
+            </div>
+            
+            <!-- Item 2 -->
+            <div class="latest-item">
+              <div class="flex gap-3 cursor-pointer">
+                <div class="flex-1">
+                  <span class="text-tg-news text-xs font-bold uppercase">📰 News</span>
+                  <h3 class="latest-title text-white font-medium mt-1 line-clamp-2">
+                    Pokemon TCG Pocket เปิดตัวแล้ววันนี้! ดาวน์โหลดฟรี
+                  </h3>
+                </div>
+                <div class="w-20 h-14 flex-shrink-0 rounded overflow-hidden">
+                  <img src="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=200&h=140&fit=crop" class="w-full h-full object-cover" alt="">
+                </div>
+              </div>
+            </div>
+            
+            <!-- Item 3 -->
+            <div class="latest-item">
+              <div class="flex gap-3 cursor-pointer">
+                <div class="flex-1">
+                  <span class="text-tg-review text-xs font-bold uppercase">🎮 Review</span>
+                  <h3 class="latest-title text-white font-medium mt-1 line-clamp-2">
+                    รีวิว Marvel Rivals: เกม Hero Shooter ที่ทุ่มทุนสร้างได้สมบูรณ์แบบ
+                  </h3>
+                </div>
+                <div class="w-20 h-14 flex-shrink-0 rounded overflow-hidden">
+                  <img src="https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=200&h=140&fit=crop" class="w-full h-full object-cover" alt="">
+                </div>
+              </div>
+            </div>
+            
+          </div>
+        </aside>
+        
+      </section>
+      <!-- /HERO + LATEST -->
+
+      <!-- TRENDING SECTION (4 equal cards) -->
+      <section class="mb-10">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="text-xl">🔥</span>
+          <h2 class="section-title text-white">กำลังมาแรง</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1 -->
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Elden Ring">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-red text-xs font-bold uppercase">Review</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Elden Ring: Nightreign รีวิวฉบับเต็ม</h3>
+                          </div>
+          </article>
+          
+          <!-- Card 2 -->
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Skyrim Mods">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-live text-xs font-bold uppercase">📺 Live</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">วิธีติดตั้ง mods บน Skyrim ง่ายๆ</h3>
+                          </div>
+          </article>
+          
+          <!-- Card 3 -->
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1560253023-3ec5d502959f?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Genshin">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-news text-xs font-bold uppercase">📰 News</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Genshin Impact ฉลอง 4 ปี พร้อมของขวัญมหาศาล</h3>
+                          </div>
+          </article>
+          
+          <!-- Card 4 -->
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1616588589676-62b3bd4ff6d2?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Gaming Mouse">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-tech text-xs font-bold uppercase">💻 Tech</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">แนะนำเมาส์เกมเบอร์ 1 ปี 2024-2025</h3>
+                          </div>
+          </article>
+        </div>
+      </section>
+      <!-- /TRENDING -->
+
+      <!-- CATEGORY SECTION: PC & Console -->
+      <section class="mb-10">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">🎮</span>
+            <h2 class="section-title text-white">PC และ Console</h2>
+          </div>
+          <a href="#" class="text-tg-red text-sm font-medium hover:underline">ดูทั้งหมด →</a>
+        </div>
+        
+        <!-- Category Tabs -->
+        <div class="flex gap-6 border-b border-tg-surface-lg mb-6 overflow-x-auto pb-1">
+          <span class="cat-tab active">ทั้งหมด</span>
+          <span class="cat-tab">PC Games</span>
+          <span class="cat-tab">PlayStation</span>
+          <span class="cat-tab">Xbox</span>
+          <span class="cat-tab">Nintendo</span>
+        </div>
+        
+        <!-- Article Grid - 3 columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Elden Ring">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-red text-xs font-bold uppercase">Review</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Elden Ring: Nightreign รีวิวฉบับเต็ม</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Skyrim">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-red text-xs font-bold uppercase">Tips</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">วิธีติดตั้ง mods บน Skyrim ง่ายๆ</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Nintendo">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-news text-xs font-bold uppercase">News</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Nintendo Switch 2 เปิดตัวอย่างเป็นทางการ</h3>
+                          </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- CATEGORY SECTION: Mobile Games -->
+      <section class="mb-10">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">📱</span>
+            <h2 class="section-title text-white">เกมมือถือ</h2>
+          </div>
+          <a href="#" class="text-tg-red text-sm font-medium hover:underline">ดูทั้งหมด →</a>
+        </div>
+        
+        <!-- Article Grid - 3 columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Rogue Land">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-red text-xs font-bold uppercase">🔥 Tips</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Rogue Land เปลี่ยนแปลงประจำสัปดาห์ มีนอตใหม่!</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1518623489648-a173ef7824f3?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Honor of Kings">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-live text-xs font-bold uppercase">📺 Live</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">มิตซึ่มรวมตัว! สรุปการแข่งขัน Honor of Kings</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1560253023-3ec5d502959f?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Genshin">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-news text-xs font-bold uppercase">📰 News</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">Genshin Impact ฉลอง 4 ปี พร้อมของขวัญมหาศาล</h3>
+                          </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- IT & GADGET SECTION -->
+      <section class="mb-10">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">💻</span>
+            <h2 class="section-title text-white">IT และ Gadget</h2>
+          </div>
+          <a href="#" class="text-tg-red text-sm font-medium hover:underline">ดูทั้งหมด →</a>
+        </div>
+        
+        <!-- Article Grid - 3 columns -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="ROG Ally">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-tech text-xs font-bold uppercase">Gadget</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">รีวิว ROG Ally X: เครื่องเล่นเกม PC แบบพกพา</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1593642702821-c8da6771f0c6?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Steam Deck">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-tech text-xs font-bold uppercase">Tech</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">เปรียบเทียบ Steam Deck vs ROG Ally 2024</h3>
+                          </div>
+          </article>
+          
+          <article class="card-hover cursor-pointer minimal-card bg-tg-surface-md">
+            <div class="aspect-[16/10] overflow-hidden">
+              <img src="https://images.unsplash.com/photo-1616588589676-62b3bd4ff6d2?w=600&h=375&fit=crop" class="w-full h-full object-cover card-img" alt="Gaming Mouse">
+            </div>
+            <div class="p-4">
+              <span class="text-tg-tech text-xs font-bold uppercase">Setup</span>
+              <h3 class="text-white font-semibold mt-1 line-clamp-2">แนะนำเมาส์เกมเบอร์ 1 ปี 2024-2025</h3>
+                          </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- FEATURED TOOLS -->
+      <section class="mb-10">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="text-xl">⚡</span>
+          <h2 class="section-title text-white">เครื่องมือแนะนำ</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Boss Timer -->
+          <div class="card-hover cursor-pointer minimal-card bg-tg-surface-md p-6">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-tg-red/20 flex items-center justify-center text-xl">
+                ⏰
+              </div>
+              <div class="flex-1">
+                <h3 class="font-bold text-lg text-white">Boss Timer</h3>
+                <p class="text-tg-muted text-sm mt-1">ตั้งเวลาแจ้งเตือนบอสในเกมต่างๆ</p>
+                <div class="flex gap-2 mt-3">
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">Genshin</span>
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">HSR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Tier List -->
+          <div class="card-hover cursor-pointer minimal-card bg-tg-surface-md p-6">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-tg-news/20 flex items-center justify-center text-xl">
+                📊
+              </div>
+              <div class="flex-1">
+                <h3 class="font-bold text-lg text-white">Tier List Builder</h3>
+                <p class="text-tg-muted text-sm mt-1">สร้าง Tier List แบบโต้ตอบสำหรับเกมต่างๆ</p>
+                <div class="flex gap-2 mt-3">
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">Genshin</span>
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">WGR</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Code Redeemer -->
+          <div class="card-hover cursor-pointer minimal-card bg-tg-surface-md p-6">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-tg-review/20 flex items-center justify-center text-xl">
+                🎁
+              </div>
+              <div class="flex-1">
+                <h3 class="font-bold text-lg text-white">Code Redeemer</h3>
+                <p class="text-tg-muted text-sm mt-1">รวมโค้ดลงทะเบียนเกมมือถือในที่เดียว</p>
+                <div class="flex gap-2 mt-3">
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">Zenless</span>
+                  <span class="bg-tg-surface-lg text-tg-dim text-xs px-2 py-1 rounded">Genshin</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-tg-surface-md">
+      <div class="max-w-7xl mx-auto px-4 py-12">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <!-- Logo & About -->
+          <div class="md:col-span-2">
+            <div class="flex items-center gap-3 mb-4">
+              <span class="font-bebas text-2xl text-white" style="font-style: italic;">Top</span><span class="font-bebas text-2xl text-tg-red" style="font-style: italic;">Game</span>
+            </div>
+            <p class="text-tg-muted text-sm leading-relaxed">
+              แหล่งรวมข่าวสาร เทคนิค และรีวิวเกมมือถือสำหรับเกมเมอร์ไทย
+            </p>
+          </div>
+          
+          <!-- Links -->
+          <div>
+            <h4 class="font-semibold text-white mb-4">เมนู</h4>
+            <ul class="space-y-2 text-tg-muted text-sm">
+              <li><a href="#" class="hover:text-tg-red transition-colors">หน้าแรก</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">ข่าวเกม</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">วิธีเล่น</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">รีวิว</a></li>
+            </ul>
+          </div>
+          
+          <!-- Social -->
+          <div>
+            <h4 class="font-semibold text-white mb-4">ติดตาม</h4>
+            <ul class="space-y-2 text-tg-muted text-sm">
+              <li><a href="#" class="hover:text-tg-red transition-colors">YouTube</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">Facebook</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">Discord</a></li>
+              <li><a href="#" class="hover:text-tg-red transition-colors">Twitter</a></li>
+            </ul>
+          </div>
+        </div>
+        
+        <div class="border-t border-tg-surface-lg mt-8 pt-8 text-center text-tg-dim text-sm">
+          <p>© 2026 TopGame Thailand. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+  <!-- /PAGE HOME -->
+
+  <script>
+    // Toggle Mobile Menu
+    function toggleMobileMenu() {
+      const nav = document.getElementById('mobile-nav');
+      const openIcon = document.getElementById('menu-icon-open');
+      const closeIcon = document.getElementById('menu-icon-close');
+      nav.classList.toggle('hidden');
+      openIcon.classList.toggle('hidden');
+      closeIcon.classList.toggle('hidden');
+    }
+    function closeMobileMenu() {
+      document.getElementById('mobile-nav').classList.add('hidden');
+    }
+    
+    // Toggle Search
+    function toggleSearch() {
+      const container = document.getElementById('search-container');
+      const expand = document.getElementById('search-expand');
+      const input = document.getElementById('search-input');
+      container.classList.toggle('flex');
+      expand.classList.toggle('hidden');
+      if (!expand.classList.contains('hidden')) {
+        input.focus();
+      }
+    }
+    
+    // Category Tabs
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        this.parentElement.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+  </script>
+
+</body>
+</html>
